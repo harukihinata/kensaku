@@ -2,6 +2,7 @@
 #include <string>
 #include <vector>
 #include "transfer.cpp"
+#include <shellapi.h>
 
 static void verify(HGLOBAL mem, const std::vector<std::wstring>& expected) {
     HDROP drop = reinterpret_cast<HDROP>(mem);
@@ -44,3 +45,4 @@ int main() {
     DestroyWindow(owner);
     OleUninitialize();
 }
+
