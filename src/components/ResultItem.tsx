@@ -58,7 +58,7 @@ export const ResultItem = React.memo<ResultItemProps>(
           onSelect({ contextMenu: true });
           onContextMenu(e.clientX, e.clientY);
         }}
-        draggable
+        draggable data-transfer-path={result.path}
         onDragStart={(e) => {
           e.dataTransfer.effectAllowed = "copy";
           e.dataTransfer.setData("text/plain", result.path);

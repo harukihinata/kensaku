@@ -1,3 +1,4 @@
+import { windows, platformKeys } from "../lib/platformKeys";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
@@ -65,9 +66,13 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
           <h3 className="t-meta pb-2 pt-4 text-subtle">{t("keyboard")}</h3>
           <table className="w-full">
             <tbody>
+              {windows && <tr className="border-t border-line">
+                <td className="t-meta py-2 pr-6 text-fg">Ctrl+Shift+C</td>
+                <td className="py-2 text-[13px] text-muted">复制文件</td>
+              </tr>}
               {KEYS.map(({ combo, key }) => (
                 <tr key={combo} className="border-t border-line">
-                  <td className="t-meta py-2 pr-6 text-fg">{combo}</td>
+                  <td className="t-meta py-2 pr-6 text-fg">{platformKeys(combo)}</td>
                   <td className="py-2 text-[13px] text-muted">{t(`keys.${key}`)}</td>
                 </tr>
               ))}

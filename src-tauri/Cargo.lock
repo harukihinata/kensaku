@@ -3064,6 +3064,7 @@ version = "1.0.20"
 dependencies = [
  "auto-launch",
  "base64 0.23.1",
+ "cc",
  "cfb 0.16.0",
  "dirs 7.0.0",
  "embed-resource",

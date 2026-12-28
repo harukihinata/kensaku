@@ -1,3 +1,4 @@
+import { windows, platformKeys } from "./lib/platformKeys";
 import { useState, useEffect, useRef, useCallback, useMemo, lazy, Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
@@ -765,6 +766,20 @@ function App() {
     });
   }, [isSetupComplete, config, indexingStatus, flash, ts, updateBlocked]);
 
+  const dragging = useRef(false);
+  const transfer = useCallback(async (paths: string[], drag = false) => {
+    if (dragging.current) return;
+    if (drag) dragging.current = true;
+    try {
+      await invoke("transfer_files", { paths, drag });
+      if (!drag) flash("已复制 " + paths.length + " 个项目");
+    } catch (error) {
+      flash(String(error));
+    } finally {
+      if (drag) dragging.current = false;
+    }
+  }, [flash]);
+
   const handleCopyPath = useCallback(
     (path: string) => {
       navigator.clipboard.writeText(path).then(
@@ -795,7 +810,7 @@ function App() {
       { id: "dupes", name: "dupes", label: "review", description: t("slash.dupes"), icon: Copy, run: () => { setQuery(""); setShowDuplicates(true); } },
       { id: "reindex", name: "reindex", label: "action", description: t("slash.reindex"), icon: RefreshCw, run: () => { setQuery(""); handleRunCommand("/reindex"); } },
       { id: "doctor", name: "doctor", label: "action", description: t("slash.doctor"), icon: Stethoscope, run: () => { setQuery(""); handleRunCommand("/doctor"); } },
-      { id: "settings", name: "settings", label: "⌘,", description: t("slash.settings"), icon: SettingsIcon, run: () => { setQuery(""); openSettings(); } },
+      { id: "settings", name: "settings", label: platformKeys("⌘,"), description: t("slash.settings"), icon: SettingsIcon, run: () => { setQuery(""); openSettings(); } },
     ];
   }, [handleRunCommand, openSettings, t]);
 
@@ -1143,7 +1158,9 @@ function App() {
         // Copy the selected result's path (Cmd/Ctrl+C outside the search box).
         if (resultsAreStale) return;
         e.preventDefault();
-        handleCopyPath(navList[selectedIndex].path);
+        const paths = selectedPaths.size ? [...selectedPaths] : [navList[selectedIndex].path];
+        if (e.shiftKey && windows) void transfer(paths);
+        else handleCopyPath(paths.join("\r\n"));
       } else if ((e.key === "a" || e.key === "A") && (e.metaKey || e.ctrlKey) && (!inInput || navigatingRef.current) && hasQuery) {
         // Select every loaded result; in the search box Ctrl+A stays "select text".
         if (resultsAreStale) return;
@@ -1165,7 +1182,7 @@ function App() {
         setDetails(navList[selectedIndex]);
       }
     },
-    [isSetupComplete, showSettings, showDuplicates, showHelp, details, menu, query, results, selectedIndex, commandOutput, handleRunCommand, handleOpenFile, handleOpenFolder, openSettings, view, setResultView, gridColumnCount, slashItems, slashIndex, scopePrefix, scopeItems, scopeIndex, applyScope, preview, displayResults, hasQuery],
+    [isSetupComplete, showSettings, showDuplicates, showHelp, details, menu, query, results, selectedIndex, commandOutput, handleRunCommand, handleOpenFile, handleOpenFolder, openSettings, view, setResultView, gridColumnCount, slashItems, slashIndex, scopePrefix, scopeItems, scopeIndex, applyScope, preview, displayResults, hasQuery, selectedPaths, transfer, handleCopyPath],
   );
 
   // Window-level, so shortcuts keep working after a dialog closes and focus
@@ -1248,6 +1265,7 @@ function App() {
     };
 
     const onBlur = () => {
+      if (dragging.current) return;
       const hide = shouldHideOnBlur({
         setupComplete: isSetupComplete === true,
         appMode: config ? (config.app_mode ?? "launcher") : null,
@@ -1286,6 +1304,14 @@ function App() {
   return (
     <div
       className="relative flex h-screen w-screen select-none flex-col overflow-hidden bg-bg text-fg"
+      onDragStartCapture={(e) => {
+        if (!windows || !(e.target instanceof Element)) return;
+        const path = e.target.closest<HTMLElement>("[data-transfer-path]")?.dataset.transferPath;
+        if (!path) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (resultsQueryRef.current === query.trim()) void transfer(selectedPaths.has(path) ? [...selectedPaths] : [path], true);
+      }}
       onContextMenu={(e) => e.preventDefault()}
     >
       {isSetupComplete === false && (
@@ -1313,7 +1339,9 @@ function App() {
               onClose={() => setMenu(null)}
               items={(selectedPaths.size > 1 && selectedPaths.has(menu.result.path)
                 ? [
-                    { label: t("contextMenu.copyTo", { count: selectedPaths.size }), onSelect: () => transferSelected("copy") },
+                    ...(windows ? [{ label: "复制文件", shortcut: "Ctrl+Shift+C", onSelect: () => void transfer([...selectedPaths]) }] : []),
+                    { label: t("contextMenu.copyPath"), shortcut: platformKeys("⌘C"), onSelect: () => handleCopyPath([...selectedPaths].join("\r\n")) },
+                    { separatorBefore: true, label: t("contextMenu.copyTo", { count: selectedPaths.size }), onSelect: () => transferSelected("copy") },
                     { label: t("contextMenu.moveTo", { count: selectedPaths.size }), onSelect: () => transferSelected("move") },
                     { label: t("contextMenu.clearSelection"), onSelect: () => setSelectedPaths(new Set()), separatorBefore: true },
                   ]
@@ -1321,8 +1349,9 @@ function App() {
                     { label: t("contextMenu.open"), onSelect: () => handleOpenFile(menu.result.path) },
                     { label: t("contextMenu.preview"), onSelect: () => setPreview(menu.result) },
                     { label: t("contextMenu.reveal"), onSelect: () => handleOpenFolder(menu.result.path) },
-                    { label: t("contextMenu.copyPath"), onSelect: () => handleCopyPath(menu.result.path) },
-                    { label: t("contextMenu.details"), onSelect: () => setDetails(menu.result), separatorBefore: true },
+                    ...(windows ? [{ label: "复制文件", shortcut: "Ctrl+Shift+C", separatorBefore: true, onSelect: () => void transfer([menu.result.path]) }] : []),
+                    { label: t("contextMenu.copyPath"), shortcut: platformKeys("⌘C"), onSelect: () => handleCopyPath(menu.result.path) },
+                    { label: t("contextMenu.details"), shortcut: platformKeys("⌘I"), onSelect: () => setDetails(menu.result), separatorBefore: true },
                   ]) as ContextMenuItem[]}
             />
           )}

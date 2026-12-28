@@ -1,3 +1,4 @@
+mod transfer;
 pub mod agent;
 pub mod cli;
 pub mod commands;
@@ -549,6 +550,7 @@ pub fn run() {
             commands::agent_connect_install,
             commands::agent_connect_snippet,
             commands::updater_supported,
+            transfer::transfer_files,
             models::get_models_status,
             models::download_models,
             models::delete_models,

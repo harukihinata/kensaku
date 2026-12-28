@@ -1,3 +1,4 @@
+import { platformKeys } from "../lib/platformKeys";
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useTranslation } from "react-i18next";
@@ -113,7 +114,7 @@ export function PreviewDialog({
         </div>
         <div className="flex items-center gap-4 px-6 py-3.5 text-[11px] text-subtle">
           <span className="flex items-center gap-1.5"><span className="kbd">Space</span> {t("preview.close")}</span>
-          <span className="flex items-center gap-1.5"><span className="kbd">↵</span> {t("preview.open")}</span>
+          <span className="flex items-center gap-1.5"><span className="kbd">{platformKeys("↵")}</span> {t("preview.open")}</span>
         </div>
       </div>
     </div>

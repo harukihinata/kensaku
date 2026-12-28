@@ -58,7 +58,7 @@ export const FileRow = React.memo(function FileRow({
         onSelect({ contextMenu: true });
         onContextMenu(e.clientX, e.clientY);
       }}
-      draggable
+      draggable data-transfer-path={item.path}
       onDragStart={(e) => {
         e.dataTransfer.effectAllowed = "copy";
         e.dataTransfer.setData("text/plain", item.path);

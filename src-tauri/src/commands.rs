@@ -2129,6 +2129,7 @@ pub async fn get_thumbnail_data(path: String) -> Result<String, String> {
 /// own update path, so the frontend asks before it lets a download start.
 #[tauri::command]
 pub fn updater_supported() -> bool {
+    if cfg!(windows) { return false; }
     let Ok(exe) = std::env::current_exe() else {
         return true;
     };

@@ -1,4 +1,8 @@
 fn main() {
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
+        println!("cargo:rerun-if-changed=src/transfer.cpp");
+        cc::Build::new().cpp(true).file("src/transfer.cpp").compile("planner_transfer");
+    }
     // The manifest is embedded below instead of by `tauri-build`, which only
     // links its resource into binaries; the test binaries need it too.
     tauri_build::try_build(

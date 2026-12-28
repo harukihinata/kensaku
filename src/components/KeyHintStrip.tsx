@@ -1,3 +1,4 @@
+import { platformKeys } from "../lib/platformKeys";
 import React from "react";
 import type { IndexingStatus, DoctorReport } from "../types";
 import type { UpdateActivity } from "../lib/updater";
@@ -133,7 +134,7 @@ export const KeyHintStrip: React.FC<{
       <span className="hidden items-center gap-4 sm:flex">
         {HINTS.map((h) => (
           <span key={h.labelKey} className="flex items-center gap-1.5">
-            <span className="kbd">{h.keys}</span>
+            <span className="kbd">{platformKeys(h.keys)}</span>
             <span>{t(h.labelKey)}</span>
           </span>
         ))}

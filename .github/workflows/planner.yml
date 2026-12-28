@@ -9,6 +9,12 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Verify clipboard and OLE file lists on isolated runner
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do call "%%i\Common7\Tools\VsDevCmd.bat" -arch=x64
+          cl /EHsc /utf-8 src-tauri\src\transfer_test.cpp || exit /b 1
+          transfer_test.exe
       - uses: oven-sh/setup-bun@v2
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
@@ -23,9 +29,9 @@ jobs:
       - run: bunx tauri build --no-bundle --config src-tauri/tauri.onnxruntime.windows.conf.json
       - run: |
           New-Item -ItemType Directory pack
-          Copy-Item src-tauri/target/release/kensaku.exe,src-tauri/onnxruntime.dll,LICENSE pack
+          Copy-Item src-tauri/target/release/kensaku.exe,src-tauri/onnxruntime.dll,LICENSE,PLANNER.md pack
           New-Item -ItemType File pack/portable
-          $zip = "kensaku-baseline-1.0.20-x64.zip"
+          $zip = "kensaku-planner-1.0.20-planner.1-x64.zip"
           Compress-Archive pack/* $zip
           "$((Get-FileHash $zip).Hash)  $zip" | Set-Content SHA256SUMS
       - uses: actions/upload-artifact@v4

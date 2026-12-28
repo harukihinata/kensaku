@@ -13,6 +13,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 
 
 [build-dependencies]
+cc = "1"
 tauri-build = { version = "2", features = [] }
 # Links the Common Controls v6 manifest into the test binaries; see build.rs.
 embed-resource = "3"

@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 
 export interface ContextMenuItem {
   label: string;
+  shortcut?: string;
   onSelect: () => void;
   separatorBefore?: boolean;
 }
@@ -33,7 +34,9 @@ export function ContextMenu({
         onClose();
       }
     };
-    const close = () => onClose();
+    const close = (e: Event) => {
+      if (!(e.target instanceof Node && ref.current?.contains(e.target))) onClose();
+    };
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
     window.addEventListener("scroll", close, true);
@@ -46,17 +49,17 @@ export function ContextMenu({
     };
   }, [onClose]);
 
-  const width = 200;
-  const height = items.length * 32 + 12;
-  const left = Math.min(x, window.innerWidth - width - 8);
-  const top = Math.min(y, window.innerHeight - height - 8);
+  const width = Math.min(268, window.innerWidth - 16);
+  const height = items.length * 32 + 12 + items.filter(i => i.separatorBefore).length * 9;
+  const left = Math.max(8, Math.min(x, window.innerWidth - width - 8));
+  const top = Math.max(8, Math.min(y, window.innerHeight - height - 8));
 
   return (
     <div
       ref={ref}
       role="menu"
-      style={{ left, top, width }}
-      className="menu-pop elevated fixed z-[70] overflow-hidden p-1"
+      style={{ left, top, width, maxHeight: "calc(100vh - 16px)" }}
+      className="menu-pop elevated fixed z-[70] overflow-y-auto p-1"
     >
       {items.map((item) => (
         <div key={item.label}>
@@ -71,6 +74,7 @@ export function ContextMenu({
             className="menu-row w-full text-left"
           >
             {item.label}
+            {item.shortcut && <span className="ml-auto text-xs text-muted">{item.shortcut}</span>}
           </button>
         </div>
       ))}
