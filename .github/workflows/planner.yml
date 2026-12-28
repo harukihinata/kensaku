@@ -1,0 +1,36 @@
+name: Planner Windows x64
+on:
+  push:
+    branches: [planner-windows]
+permissions:
+  contents: read
+jobs:
+  portable:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+      - run: bun install --frozen-lockfile
+      - uses: ./.github/actions/fetch-ort
+        with:
+          platform: win-x64
+          dest: ${{ runner.temp }}/ort
+      - run: Copy-Item "$env:RUNNER_TEMP/ort/onnxruntime-win-x64-1.31.0/lib/onnxruntime.dll" src-tauri/
+      - run: bunx tauri build --no-bundle --config src-tauri/tauri.onnxruntime.windows.conf.json
+      - run: |
+          New-Item -ItemType Directory pack
+          Copy-Item src-tauri/target/release/kensaku.exe,src-tauri/onnxruntime.dll,LICENSE pack
+          New-Item -ItemType File pack/portable
+          $zip = "kensaku-baseline-1.0.20-x64.zip"
+          Compress-Archive pack/* $zip
+          "$((Get-FileHash $zip).Hash)  $zip" | Set-Content SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-x64
+          path: |
+            kensaku-*.zip
+            SHA256SUMS
